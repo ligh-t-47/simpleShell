@@ -1,0 +1,104 @@
+# SimpleShell: A Unix Shell in C from Scratch
+In this assignment, we implemented a Unix Shell in C that works like a normal shell, reads commands from the user, parses the commands and their arguments, creates child processes and executes the commands. Our SimpleShell also supports pipes, saves history and displays execution details when the shell is terminated using Ctrl+C.
+
+
+
+## Working of the SimpleShell
+1. We use `write()` to display the shell prompt and `read()` to take the command entered by the user.
+2. We store the command in the `input` array and remove the newline character added when the user presses Enter.
+3. We use `strtok()` to split the command into individual arguments and store them in an array.
+4. We count the number of `|` characters in the command to check whether the command contains pipes.
+5. If there are no pipes, we use `fork()` to create a child process. The child process uses `execvp()` to execute the command entered by the user.
+6. The parent process uses `waitpid()` to wait for the child process to finish executing before accepting the next command.
+7. If the command contains pipes, we create the required pipes using `pipe()` and create one child process for every command in the pipeline.
+8. We use `dup2()` to connect the input and output of the child processes with the appropriate pipes.
+9. After setting up the pipes, each child process uses `execvp()` to execute its command. The unused pipe file descriptors are closed by the child processes.
+10. The parent process closes its pipe file descriptors and waits for all the child processes using `waitpid()`.
+11. We store the commands entered by the user in the `History` structure along with their process IDs, execution time and duration.
+12. We use `clock_gettime()` to record the start and end time of each command and calculate the total duration taken by the command.
+13. We use `sigaction()` to handle `Ctrl+C`. When `Ctrl+C` is pressed, the signal handler stops the shell loop.
+14. After the shell loop terminates, the execution details stored in the history are displayed.
+15. The `history` command displays the commands entered during the current execution of the SimpleShell.
+
+
+
+## Function Hierarchy
+The main function hierarchy of our SimpleShell is:
+main()
++-- shell_loop()
+|   +-- read_user_input()
+|   +-- launch()
+|       +-- create_process_and_run()
+|           +-- parse_arguments()
+|           +-- count_pipes()
+|           +-- valid_pipes()
+|           +-- pipes()
+|               +-- split_pipes()
+|               +-- parse_arguments()
++-- print_details()
+
+Signal Handling:
+main()
++-- sigaction()
+    +-- my_handler()
+
+
+
+## Pipes
+1. Our SimpleShell supports multiple commands connected using pipes. We first count the number of `|` symbols in the command and create the required number of pipes. We then create one child process for each command.
+2. `dup2()` is used to connect the output of one command to the input of the next command. After the required redirections are made, unused file descriptors are closed and each child process executes its command using `execvp()`.
+For example:
+cat fib.c | grep printf | wc -l
+
+
+
+## History And Execution Details
+1. We maintain a history of the commands entered during the current execution of the SimpleShell.
+2. For every command, we store its command string, the PID or PIDs created, the time at which it was executed and the duration taken for execution.
+3. The `history` command displays the commands entered during the current shell session.
+4. When the shell is terminated using `Ctrl+C`, the stored execution details are displayed for all commands in the history.
+
+
+
+## Signal Handling
+1. We use `sigaction()` to handle the `SIGINT` signal generated when the user presses `Ctrl+C`.
+2. The `my_handler()` function is registered as the handler for `SIGINT`.
+3. When `Ctrl+C` is pressed, `my_handler()` changes the value of the `shell` variable to `0`.
+4. The shell loop checks the value of `shell` and terminates when it becomes `0`.
+5. After the shell loop terminates, `print_details()` displays the execution details of all commands stored in the history.
+6. For child processes, we restore the default `SIGINT` behavior using `signal(SIGINT, SIG_DFL)` so that child processes respond normally to `Ctrl+C`.
+
+
+
+## How To Run:
+1. Type make clean to remove any previously generated files.
+2. Type make to compile and run.
+
+
+
+## Limitations
+Our SimpleShell supports a wide range of Unix commands, however it has its limitations. Here are some of the commands which don't work in our SimpleShell:
+1. `cd /home` is not supported. `cd` changes the current working directory of the shell process. Our shell creates a separate child process for executing commands using `fork()`, so if the child changes its directory, the parent shell remains in the original directory. Therefore, the directory cannot be changed permanently using `cd`.
+2. `exit` is not supported. The `exit` command is meant to terminate the shell process itself. In our shell, normal commands are executed in a child process, so executing `exit` as a normal command would only terminate the child process and not the shell. Our shell is instead terminated using `Ctrl+C`.
+3. `fg` is not supported. The `fg` command is used to bring a background process to the foreground. Our shell waits for every child process using `waitpid()` before accepting the next command, so it does not keep background processes that can later be brought to the foreground.
+4. `help` is not supported. In normal Unix shells, `help` is a shell built-in command that provides information about other shell built-ins. It is handled by the shell itself rather than being a separate executable. Our shell searches for commands using `execvp()`, so it cannot execute `help` as a normal external program.
+5. `bg` is not supported. The `bg` command is used to resume a stopped process and run it in the background. This requires the shell to keep track of stopped and background processes, which our shell does not do.
+6. `cat file.txt || wc -l` is not supported. The `||` operator is used to execute the second command only when the first command fails. Our SimpleShell does not check the exit status of one command to decide whether another command should be executed, so `||` is not supported.
+     
+
+
+## Github Repository
+Here's our Github Repo: https://github.com/ligh-t-47/simpleShell
+
+
+
+## AI Usage
+1. We used AI to increase our understanding of the Assignment.
+2. We used AI to learn the required C APIs and library functions which included `sigaction()`, `signal()`, `waitpid()`, `execvp()`, `snprintf`, `strcpy`, `strcmp`, `strtok`.
+3. We also used AI to learn about the required Time APIs which included `clock_gettime()` and `time()`.
+
+
+
+## Contributions
+1. Ansh Dalal (2025080) : History And Execution Handling, Signal Handling, Error Handling, Making of Design Document. 
+2. Deepak Kumar (2025168) : Basic program structure (Shell Loop, Read Input, Launch, Create And Run Process), Pipes Handling.
